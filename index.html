@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>redline — compare two versions of a document, privately</title>
+<meta name="description" content="Compare two versions of a legal document and see a word-level redline. Runs entirely in your browser: no upload, no server, no network.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1d1f24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles/main.css">
+</head>
+<body data-stage="intake">
+
+<header class="topbar">
+  <div class="topbar__brand">
+    <span class="brand__mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M4 7h16M4 12h9M4 17h13"/>
+        <path class="brand__slash" d="M15.5 19.5 21 5.5" stroke="var(--c-del)"/>
+      </svg>
+    </span>
+    <span class="brand__name">redline</span>
+    <span class="brand__privacy" title="No file you open here is ever uploaded.">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+      </svg>
+      100% on this device
+    </span>
+  </div>
+
+  <div class="topbar__actions" id="workspace-actions" hidden>
+    <div class="segmented" id="mode-toggle" role="group" aria-label="View mode">
+      <button type="button" class="segmented__btn is-active" data-mode="flow" id="mode-flow"></button>
+      <button type="button" class="segmented__btn" data-mode="layout" id="mode-layout" disabled></button>
+    </div>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" class="icon-btn" id="zoom-out" aria-label="Zoom out">&minus;</button>
+      <button type="button" class="zoom__level" id="zoom-level" aria-live="off">100%</button>
+      <button type="button" class="icon-btn" id="zoom-in" aria-label="Zoom in">+</button>
+    </div>
+    <button type="button" class="btn" id="export-report"></button>
+    <button type="button" class="btn btn--ghost" id="reset"></button>
+  </div>
+</header>
+
+<!-- ─────────────────────────  intake  ───────────────────────── -->
+<main class="intake" id="intake">
+  <div class="intake__lede">
+    <h1 class="intake__title"></h1>
+    <p class="intake__sub"></p>
+  </div>
+
+  <div class="intake__slots">
+    <section class="slot" id="slot-a" data-side="a">
+      <div class="slot__label"><span class="slot__badge slot__badge--a">A</span><span class="slot__title"></span></div>
+      <div class="dropzone" tabindex="0" role="button" aria-describedby="slot-a-hint">
+        <input type="file" class="dropzone__input" accept=".pdf,.docx,.odt,.txt,.md,.markdown,.text,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,text/plain,text/markdown" hidden>
+        <div class="dropzone__empty">
+          <svg class="dropzone__icon" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+          </svg>
+          <p class="dropzone__hint" id="slot-a-hint"></p>
+          <p class="dropzone__formats"></p>
+        </div>
+        <div class="dropzone__file" hidden>
+          <span class="filechip__format"></span>
+          <span class="filechip__name"></span>
+          <span class="filechip__size"></span>
+          <button type="button" class="filechip__remove icon-btn" aria-label="Remove file">&times;</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="intake__arrow" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m0 0-5-5m5 5-5 5"/></svg>
+    </div>
+
+    <section class="slot" id="slot-b" data-side="b">
+      <div class="slot__label"><span class="slot__badge slot__badge--b">B</span><span class="slot__title"></span></div>
+      <div class="dropzone" tabindex="0" role="button" aria-describedby="slot-b-hint">
+        <input type="file" class="dropzone__input" accept=".pdf,.docx,.odt,.txt,.md,.markdown,.text,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,text/plain,text/markdown" hidden>
+        <div class="dropzone__empty">
+          <svg class="dropzone__icon" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+          </svg>
+          <p class="dropzone__hint" id="slot-b-hint"></p>
+          <p class="dropzone__formats"></p>
+        </div>
+        <div class="dropzone__file" hidden>
+          <span class="filechip__format"></span>
+          <span class="filechip__name"></span>
+          <span class="filechip__size"></span>
+          <button type="button" class="filechip__remove icon-btn" aria-label="Remove file">&times;</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="intake__go">
+    <button type="button" class="btn btn--primary btn--lg" id="compare" disabled></button>
+  </div>
+
+  <p class="intake__privacy" id="privacy-note"></p>
+</main>
+
+<!-- ─────────────────────────  workspace  ───────────────────────── -->
+<div class="workspace" id="workspace" hidden>
+  <div class="summarybar" id="summarybar">
+    <div class="summarybar__files">
+      <span class="filepill" id="pill-a"><span class="filepill__badge filepill__badge--a">A</span><span class="filepill__name"></span><span class="filepill__format"></span></span>
+      <span class="summarybar__vs" aria-hidden="true">→</span>
+      <span class="filepill" id="pill-b"><span class="filepill__badge filepill__badge--b">B</span><span class="filepill__name"></span><span class="filepill__format"></span></span>
+    </div>
+    <div class="summarybar__stats" id="summary-stats"></div>
+    <div class="summarybar__nav">
+      <span class="navpos" id="nav-position"></span>
+      <button type="button" class="icon-btn" id="nav-prev" aria-label="Previous change">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="nav-next" aria-label="Next change">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="notices" id="notices"></div>
+
+  <div class="panes">
+    <aside class="sidebar" id="sidebar" aria-label="Change list">
+      <div class="sidebar__head">
+        <h2 class="sidebar__title"></h2>
+        <button type="button" class="icon-btn sidebar__collapse" id="sidebar-collapse" aria-label="Toggle change list">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>
+        </button>
+      </div>
+      <ol class="changelist" id="changelist"></ol>
+    </aside>
+    <div class="view" id="view"></div>
+  </div>
+</div>
+
+<!-- ─────────────────────────  overlays  ───────────────────────── -->
+<div class="progress" id="progress" role="status" aria-live="polite" hidden>
+  <div class="progress__card">
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="progress__label" id="progress-label"></p>
+    <div class="progress__track"><div class="progress__fill" id="progress-fill"></div></div>
+  </div>
+</div>
+
+<div class="errorpanel" id="errorpanel" role="alertdialog" aria-labelledby="error-title" hidden>
+  <div class="errorpanel__card">
+    <div class="errorpanel__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v5"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor" stroke="none"/><path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20.2h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+    </div>
+    <div class="errorpanel__body">
+      <h2 class="errorpanel__title" id="error-title"></h2>
+      <p class="errorpanel__message" id="error-message"></p>
+      <details class="errorpanel__detail" id="error-detail" hidden>
+        <summary></summary>
+        <pre id="error-detail-text"></pre>
+      </details>
+    </div>
+    <button type="button" class="btn" id="error-dismiss"></button>
+  </div>
+</div>
+
+<footer class="footer">
+  <span id="footer-maker"></span>
+  <span class="footer__sep" aria-hidden="true">·</span>
+  <a href="https://github.com/hegemann-technologies/redline" target="_blank" rel="noopener noreferrer">Source</a>
+  <span class="footer__sep" aria-hidden="true">·</span>
+  <span>Apache-2.0</span>
+</footer>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

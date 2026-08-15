@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="redline">
+  <!-- Full-bleed background; artwork stays inside the 80% maskable safe zone. -->
+  <rect width="512" height="512" fill="#1d1f24"/>
+  <g stroke="#e8eaef" stroke-width="22" stroke-linecap="round">
+    <path d="M160 190h192"/>
+    <path d="M160 256h120"/>
+    <path d="M160 322h158"/>
+  </g>
+  <path d="M146 352 366 168" stroke="#e5484d" stroke-width="26" stroke-linecap="round"/>
+</svg>
