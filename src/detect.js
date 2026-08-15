@@ -56,13 +56,30 @@ export function bomLength(bytes) {
 }
 
 /**
+ * Text encoding declared by a byte-order mark, if there is one.
+ *
+ * Only a BOM counts. Windows tools still write UTF-16 text files and mark
+ * them; guessing the encoding of a file that does *not* say is how a binary
+ * ends up being read as text and compared as gibberish.
+ *
+ * @param {Uint8Array} bytes
+ * @returns {string} an encoding label for TextDecoder
+ */
+export function encodingFromBom(bytes) {
+  if (startsWith(bytes, UTF16LE_BOM)) return 'utf-16le';
+  if (startsWith(bytes, UTF16BE_BOM)) return 'utf-16be';
+  return 'utf-8';
+}
+
+/**
  * Heuristic "is this plain text?" check, used to reject binaries that carry no
  * recognisable magic bytes (a `.jpg`, a `.zip` of something else, random data).
  *
  * A NUL byte anywhere in the sample, or more than 5% C0 control characters
- * outside of tab/LF/CR/FF, means "not text". UTF-16 text trips this test on
- * purpose: we cannot diff it usefully without knowing the encoding, and its BOM
- * is handled separately by the caller.
+ * outside of tab/LF/CR/FF, means "not text".
+ *
+ * A UTF-16 byte-order mark is taken at its word and skips the test, since
+ * UTF-16 text is half NUL bytes and would never pass it.
  *
  * @param {Uint8Array} bytes
  * @returns {boolean}
@@ -70,6 +87,7 @@ export function bomLength(bytes) {
 export function looksLikeText(bytes) {
   const limit = Math.min(bytes.length, 4096);
   if (limit === 0) return true; // an empty file is a (very short) text file
+  if (encodingFromBom(bytes) !== 'utf-8') return true;
   const start = bomLength(bytes);
   let controls = 0;
   for (let i = start; i < limit; i++) {

@@ -86,3 +86,23 @@ test('tokenizer handles non-Latin scripts as words, not as punctuation', () => {
   ]);
   assert.deepEqual(tokenize('договор № 5').map((t) => t.text), ['договор', '№', '5']);
 });
+
+test('reads UTF-16 text when a byte-order mark says so', () => {
+  // Older Windows tools still export UTF-16, always with a BOM.
+  const encode = (str, littleEndian) => {
+    const out = new Uint8Array(2 + str.length * 2);
+    out.set(littleEndian ? [0xff, 0xfe] : [0xfe, 0xff]);
+    for (let i = 0; i < str.length; i++) {
+      const code = str.charCodeAt(i);
+      out[2 + i * 2] = littleEndian ? code & 0xff : code >> 8;
+      out[3 + i * 2] = littleEndian ? code >> 8 : code & 0xff;
+    }
+    return out;
+  };
+
+  for (const littleEndian of [true, false]) {
+    const extraction = extractText(encode('Clause 1.\n\nClause 2.', littleEndian));
+    assert.equal(plainText(extraction), 'Clause 1.\nClause 2.');
+    assert.equal(extraction.words[0].text, 'Clause');
+  }
+});

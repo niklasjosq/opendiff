@@ -408,6 +408,11 @@ body[data-stage="workspace"] .intake { display: none; }
 /* ───────────────────────────  panes  ─────────────────────────── */
 .panes { flex: 1 1 auto; min-height: 0; display: flex; }
 
+/* On a narrow window the change list must not crowd out the documents. */
+@media (max-width: 1000px) {
+  :root { --sidebar-w: 232px; }
+}
+
 .sidebar {
   flex: 0 0 var(--sidebar-w);
   min-width: 0;

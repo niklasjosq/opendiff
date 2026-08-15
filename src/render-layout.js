@@ -175,7 +175,9 @@ function buildColumn(side, label, extraction, marks) {
     pages,
     extraction,
     marks,
-    scale: 1,
+    scale: 0,
+    /** @type {number[]|null} page top offsets, invalidated on relayout */
+    pageTops: null,
     changeClass: side === 'a' ? 'hl hl--del' : 'hl hl--ins',
     overlayRoot: stack,
     /** Words that need a highlight, bucketed by page. */
@@ -207,15 +209,23 @@ function bucketHighlights(extraction, marks) {
 function layoutColumn(column, zoom) {
   const available = Math.max(120, column.scroller.clientWidth - COLUMN_PADDING * 2);
   const widest = column.pages.reduce((max, page) => Math.max(max, page.info.width), 1);
-  column.scale = (available / widest) * zoom;
+  const scale = (available / widest) * zoom;
+  const scaleChanged = scale !== column.scale;
+  column.scale = scale;
+  column.pageTops = null;
 
   for (const page of column.pages) {
-    const width = page.info.width * column.scale;
-    const height = page.info.height * column.scale;
-    page.wrapper.style.width = `${width}px`;
-    page.wrapper.style.height = `${height}px`;
+    page.wrapper.style.width = `${page.info.width * scale}px`;
+    page.wrapper.style.height = `${page.info.height * scale}px`;
     page.wrapper.style.marginBottom = `${PAGE_GAP}px`;
-    if (page.rendered) drawOverlay(column, page);
+
+    if (!page.rendered) continue;
+    // The rendered viewport belongs to the old scale; dropping it makes the
+    // highlights fall back to the arithmetic mapping, which is right at the
+    // new scale straight away instead of being visibly wrong until the page
+    // has re-rendered.
+    if (scaleChanged) page.viewport = null;
+    drawOverlay(column, page);
   }
 }
 
@@ -391,10 +401,27 @@ function toViewportRect(box, page, scale) {
 
 // ───────────────────────────  positions  ───────────────────────────
 
+/**
+ * Vertical offsets, in scroll pixels, of every page's top edge within its
+ * column. Measured against the scroller itself rather than read from
+ * `offsetTop`, which is relative to whichever ancestor happens to be
+ * positioned — a detail of the stylesheet that this must not depend on.
+ *
+ * Cached until the next relayout: one measurement pass, then arithmetic.
+ */
+function pageOffsets(column) {
+  if (column.pageTops) return column.pageTops;
+  const scrollerTop = column.scroller.getBoundingClientRect().top;
+  const scrollTop = column.scroller.scrollTop;
+  column.pageTops = column.pages.map(
+    (page) => page.wrapper.getBoundingClientRect().top - scrollerTop + scrollTop,
+  );
+  return column.pageTops;
+}
+
 /** Vertical offset, in scroll pixels, of a page's top edge within its column. */
 function pageTop(column, pageNumber) {
-  const page = column.pages[pageNumber - 1];
-  return page ? page.wrapper.offsetTop : 0;
+  return pageOffsets(column)[pageNumber - 1] ?? 0;
 }
 
 /** Vertical offset, in scroll pixels, of a word within its column. */

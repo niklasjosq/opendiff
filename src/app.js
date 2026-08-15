@@ -356,6 +356,10 @@ function enterWorkspace() {
   renderNotices();
   renderChangeList();
 
+  // On a narrow window, two columns of text matter more than the change list;
+  // the toggle is still there for anyone who disagrees.
+  $('#sidebar').classList.toggle('is-collapsed', window.innerWidth < 820);
+
   // Layout mode only means anything when both sides are PDFs with a text layer.
   const bothPdf = state.a.format === FORMAT.PDF && state.b.format === FORMAT.PDF;
   $('#mode-layout').disabled = !bothPdf;

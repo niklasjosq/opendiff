@@ -6,25 +6,27 @@
  * in a notice rather than quietly rendering the Markdown away.
  */
 
+import { encodingFromBom } from '../detect.js';
 import { WordStream } from './common.js';
 
-const UTF8_BOM = 0xfeff;
+const BOM = 0xfeff;
 
 /**
- * Decode bytes as UTF-8, dropping a byte-order mark.
+ * Decode bytes to text, honouring a byte-order mark and dropping it.
  *
- * Legal documents exported from Windows tools are sometimes UTF-16 or
- * Windows-1252; UTF-16 is caught earlier (it fails the "looks like text" check
- * in `detect.js`), and lone Windows-1252 bytes decode to U+FFFD rather than
- * throwing, which is the right trade — a few mangled characters beat refusing
- * the file.
+ * UTF-8 unless a BOM says UTF-16 — documents exported from older Windows
+ * tools still turn up as UTF-16. Anything else (Windows-1252, say) decodes as
+ * UTF-8 with U+FFFD where the bytes do not fit, which is the right trade: a
+ * few mangled characters beat refusing the file.
  *
  * @param {Uint8Array} bytes
  * @returns {string}
  */
 export function decodeText(bytes) {
-  const text = new TextDecoder('utf-8').decode(bytes);
-  return text.charCodeAt(0) === UTF8_BOM ? text.slice(1) : text;
+  const text = new TextDecoder(encodingFromBom(bytes)).decode(bytes);
+  // TextDecoder strips the mark itself for most encodings, but not for every
+  // engine and label, so check rather than assume.
+  return text.charCodeAt(0) === BOM ? text.slice(1) : text;
 }
 
 /**
