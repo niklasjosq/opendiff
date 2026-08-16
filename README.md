@@ -173,4 +173,12 @@ HTTPS (or localhost), which the service worker needs.
 [Apache-2.0](LICENSE). pdf.js is Apache-2.0 as well; its licence travels with
 the vendored copy.
 
+---
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/hegemann-mark-white.png">
+  <img src="brand/hegemann-mark-black.png" alt="Hegemann Technologies" width="56" align="left" hspace="12">
+</picture>
+
 Made by **Hegemann Technologies**.
+Brand assets and how to update them: [brand/README.md](brand/README.md).

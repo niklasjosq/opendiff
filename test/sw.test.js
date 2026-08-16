@@ -7,7 +7,7 @@ import test from 'node:test';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 /** Directories that hold the app itself, as opposed to its development. */
-const RUNTIME_DIRECTORIES = ['src', 'styles', 'icons', 'vendor'];
+const RUNTIME_DIRECTORIES = ['src', 'styles', 'icons', 'brand', 'vendor'];
 /** Files at the repo root that the app needs at runtime. */
 const RUNTIME_ROOT_FILES = ['index.html', 'manifest.webmanifest'];
 /** Vendored files that exist for licence compliance, not for the app to load. */

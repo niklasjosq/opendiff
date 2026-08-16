@@ -17,7 +17,7 @@
  * a file cannot be added to the app and quietly left out of offline support.
  */
 
-const CACHE_VERSION = 'redline-v1';
+const CACHE_VERSION = 'redline-v2';
 
 /** Every file the app needs to run, relative to this worker's scope. */
 const PRECACHE = [
@@ -47,6 +47,12 @@ const PRECACHE = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
+
+  'brand/hegemann-mark.svg',
+  'brand/hegemann-mark-black.svg',
+  'brand/hegemann-mark-white.svg',
+  'brand/hegemann-mark-black.png',
+  'brand/hegemann-mark-white.png',
 
   'vendor/pdfjs/pdf.mjs',
   'vendor/pdfjs/pdf.worker.mjs',
