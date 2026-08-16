@@ -10,15 +10,25 @@
  *
  *   node.nodeType            1 = element, 3 = text, 4 = CDATA
  *   node.localName           element name without its namespace prefix
+ *   node.namespaceURI        the URI its prefix is bound to, or null
  *   node.childNodes          array-like, `.length` + index access
  *   node.nodeValue           text content of a text/CDATA node
  *   element.attributes       array-like of { localName, value }
  *   document.documentElement
  *
  * — which the browser's `DOMParser` provides and `test/helpers/xml.js`
- * reimplements in about a hundred lines. Attributes are always looked up by
- * local name, never by prefix, because the prefix bound to a namespace is up
- * to the file that uses it.
+ * reimplements in about a hundred lines.
+ *
+ * ## Why the namespace matters
+ *
+ * The prefix is up to the file: `w:body` and `decoy:body` have the same local
+ * name and differ only in the URI their prefixes are bound to. A document can
+ * therefore carry a decoy body, in a namespace of the attacker's choosing,
+ * that a word processor is obliged to ignore — and if we matched on local name
+ * alone we would compare the decoy while the reader sees the real thing. So
+ * elements are matched on (namespace, local name) and never on local name
+ * alone. Attributes are still looked up by local name; nothing security-
+ * relevant is decided from an attribute.
  */
 
 export const ELEMENT_NODE = 1;
@@ -65,14 +75,95 @@ export function textOf(node) {
     : '';
 }
 
-/** Find the first descendant element with this local name (depth first). */
-export function findElement(node, localName) {
+/**
+ * Is this element in one of the given namespaces?
+ * @param {object} node
+ * @param {Set<string>} namespaces
+ */
+export function inNamespace(node, namespaces) {
+  return node && node.nodeType === ELEMENT_NODE && namespaces.has(node.namespaceURI);
+}
+
+/**
+ * The local name of an element, but only if it is in one of the given
+ * namespaces — otherwise ''. This is the safe replacement for `tag()` when the
+ * name decides what happens to the content.
+ *
+ * @param {object} node
+ * @param {Set<string>} namespaces
+ * @returns {string}
+ */
+export function nameIn(node, namespaces) {
+  return inNamespace(node, namespaces) ? node.localName : '';
+}
+
+/**
+ * Direct child with this namespace and local name.
+ *
+ * Direct, not descendant: the formats say exactly where the body lives, and
+ * searching for it anywhere in the tree is what lets a decoy win.
+ *
+ * @param {object} node
+ * @param {Set<string>} namespaces
+ * @param {string} localName
+ */
+export function childByName(node, namespaces, localName) {
   for (const child of children(node)) {
-    if (tag(child) === localName) return child;
-    const found = findElement(child, localName);
+    if (nameIn(child, namespaces) === localName) return child;
+  }
+  return null;
+}
+
+/**
+ * First descendant with this namespace and local name (depth first). Used
+ * where the format genuinely allows the element to be nested at any depth.
+ *
+ * @param {object} node
+ * @param {Set<string>} namespaces
+ * @param {string} localName
+ */
+export function findDescendant(node, namespaces, localName) {
+  for (const child of children(node)) {
+    if (nameIn(child, namespaces) === localName) return child;
+    const found = findDescendant(child, namespaces, localName);
     if (found) return found;
   }
   return null;
+}
+
+/**
+ * Every descendant with this namespace and local name, not recursing into a
+ * match (a text box inside a text box belongs to the outer one's walk).
+ *
+ * @param {object} node
+ * @param {Set<string>} namespaces
+ * @param {string} localName
+ * @param {object[]} [out]
+ */
+export function collectDescendants(node, namespaces, localName, out = []) {
+  for (const child of children(node)) {
+    if (nameIn(child, namespaces) === localName) out.push(child);
+    else collectDescendants(child, namespaces, localName, out);
+  }
+  return out;
+}
+
+/**
+ * Does this subtree contain any non-whitespace text?
+ *
+ * Used before discarding markup we do not understand: dropping an empty
+ * wrapper is housekeeping, dropping one with words in it is a hole in the
+ * comparison and the user needs to be told.
+ *
+ * @param {object} node
+ * @returns {boolean}
+ */
+export function hasText(node) {
+  for (const child of children(node)) {
+    if (textOf(child).trim()) return true;
+    if (child.nodeType === ELEMENT_NODE && hasText(child)) return true;
+  }
+  return false;
 }
 
 // ───────────────────────────  tokenising  ───────────────────────────

@@ -11,8 +11,23 @@ const doc = (body, extra = '') => parseXml(
    <office:document-content
      xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
      xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
-     xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0">
+     xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+     xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+     xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0">
      <office:body><office:text>${extra}${body}</office:text></office:body>
+   </office:document-content>`,
+);
+
+/** The same document, but with whatever `head` is put before the real body. */
+const docWithHead = (head, body) => parseXml(
+  `<?xml version="1.0" encoding="UTF-8"?>
+   <office:document-content
+     xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+     xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+     xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0"
+     xmlns:decoy="urn:attacker">
+     ${head}
+     <office:body><office:text>${body}</office:text></office:body>
    </office:document-content>`,
 );
 
@@ -122,4 +137,61 @@ test('skips the declarations at the top of the body', () => {
 test('reports content with no office:text', () => {
   const parsed = parseXml('<office:document-content xmlns:office="urn:x"><office:meta/></office:document-content>');
   assert.throws(() => extractOdt(parsed), (err) => err.code === 'odt-no-body');
+});
+
+// ───────────────────────────  decoy content  ───────────────────────────
+//
+// A conforming reader takes the body from office:body/office:text and ignores
+// foreign markup. If extraction went looking for the first element whose local
+// name happened to be "text", a crafted file could put one earlier in the
+// document and have us compare text that no reader ever displays.
+
+test('ignores a foreign-namespace decoy body placed before the real one', () => {
+  const extraction = extractOdt(
+    docWithHead(
+      '<decoy:text><text:p>DECOY: this agreement is unchanged.</text:p></decoy:text>',
+      '<text:p>REAL: the Client shall pay EUR 1,000,000.</text:p>',
+    ),
+  );
+  assert.equal(plainText(extraction), 'REAL: the Client shall pay EUR 1,000,000.');
+  // No warning: the decoy is outside office:body, where content.xml legitimately
+  // keeps styles and declarations. Nothing there was ever part of the document.
+  assert.deepEqual(extraction.warnings, []);
+});
+
+test('ignores a <number:text> decoy, which is legal ODF in a date style', () => {
+  // number:text is a real part of a data style, and its local name is "text".
+  const extraction = extractOdt(
+    docWithHead(
+      `<office:automatic-styles>
+         <number:date-style><number:text><text:p>DECOY clause.</text:p></number:text></number:date-style>
+       </office:automatic-styles>`,
+      '<text:p>REAL clause.</text:p>',
+    ),
+  );
+  assert.equal(plainText(extraction), 'REAL clause.');
+});
+
+test('ignores foreign markup inside the body, and says that it did', () => {
+  const extraction = extract(
+    '<text:p>Fee: <decoy:span xmlns:decoy="urn:attacker">EUR 1</decoy:span>EUR 100.</text:p>',
+  );
+  assert.equal(plainText(extraction), 'Fee: EUR 100.');
+  assert.deepEqual(extraction.warnings.map((w) => w.code), ['droppedContent']);
+});
+
+test('still reads unknown elements that are part of OpenDocument', () => {
+  // Forward compatibility: a newer ODF element loses its formatting, not its
+  // words — the opposite of the foreign-namespace case above.
+  const extraction = extract(
+    '<text:p>The <text:some-future-thing>material</text:some-future-thing> breach.</text:p>',
+  );
+  assert.equal(plainText(extraction), 'The material breach.');
+  assert.deepEqual(extraction.warnings, []);
+});
+
+test('an empty foreign element is dropped without a warning', () => {
+  const extraction = extract('<text:p>Body.<decoy:x xmlns:decoy="urn:attacker"/></text:p>');
+  assert.equal(plainText(extraction), 'Body.');
+  assert.deepEqual(extraction.warnings, []);
 });

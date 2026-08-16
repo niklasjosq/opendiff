@@ -48,6 +48,14 @@ export async function run(page) {
 
     const words = (extraction) => extraction.words.map((w) => w.text);
 
+    // Documents that render one thing and invite a careless reader to extract
+    // another. What matters here is that the BROWSER's DOMParser resolves
+    // namespaces the way the extractors expect.
+    const decoyDocx = await readDocx('decoy-body.docx');
+    const decoyOdt = await readOdt('decoy-body.odt');
+    const boxed1 = await readDocx('textbox-v1.docx');
+    const boxed2 = await readDocx('textbox-v2.docx');
+
     let encryptedError = null;
     try {
       const zip = await openZip(await load('encrypted.docx'));
@@ -73,6 +81,10 @@ export async function run(page) {
       trackedFlag: tracked.trackedChanges,
       untrackedFlag: docx.trackedChanges,
       tableText: plainText(table),
+      decoyDocx: plainText(decoyDocx),
+      decoyOdt: plainText(decoyOdt),
+      boxed1: plainText(boxed1),
+      boxed2: plainText(boxed2),
       encryptedError,
       damagedError,
     };
@@ -102,4 +114,20 @@ export async function run(page) {
     throw new Error(`encrypted entry reported as: ${result.encryptedError}`);
   }
   if (!result.damagedError) throw new Error('a damaged archive was accepted');
+
+  // A decoy body must not be read, in either format. LibreOffice renders the
+  // real body of both fixtures — anything else here means we would be
+  // comparing text the recipient never sees.
+  for (const [format, text] of [['docx', result.decoyDocx], ['odt', result.decoyOdt]]) {
+    if (!/REAL/.test(text)) {
+      throw new Error(`the ${format} decoy body was compared instead of the real one: ${text}`);
+    }
+    if (/DECOY/.test(text)) throw new Error(`decoy text leaked into the ${format} comparison: ${text}`);
+  }
+
+  // Text a word processor lays out in a box is part of the document.
+  if (!result.boxed1.includes('EUR 5,000') || !result.boxed2.includes('EUR 95,000')) {
+    throw new Error(`text box content missing:\n  v1: ${result.boxed1}\n  v2: ${result.boxed2}`);
+  }
+  if (result.boxed1 === result.boxed2) throw new Error('the two text boxes came out identical');
 }

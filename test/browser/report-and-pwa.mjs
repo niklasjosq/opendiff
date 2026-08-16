@@ -84,6 +84,12 @@ export async function run(page, { root, shot, sleep, server }) {
   if (!opened.some((target) => target.url.startsWith('blob:'))) {
     throw new Error(`export did not open a blob tab (opened: ${opened.map((t) => t.url).join(', ') || 'nothing'})`);
   }
+  // ...and having opened it, the app must not then claim it was blocked.
+  const complained = await page.eval(`(() => {
+    const panel = document.querySelector('#errorpanel');
+    return panel.hidden ? null : document.querySelector('#error-message').textContent;
+  })()`);
+  if (complained) throw new Error(`export succeeded but reported: ${complained}`);
   for (const target of opened) await page.closeTarget(target.targetId);
   // A popup backgrounds this tab, and a backgrounded tab renders nothing.
   await page.bringToFront();

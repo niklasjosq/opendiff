@@ -4,6 +4,21 @@
  * Takes an already-parsed `content.xml` (see the DOM subset in `common.js`)
  * and walks `office:text` in reading order.
  *
+ * ## Elements are matched by namespace, not by name
+ *
+ * The body is `office:body/office:text` — that exact path, in the OpenDocument
+ * office namespace. Searching the tree for the first element whose local name
+ * happens to be `text` is not the same thing: `<number:text>` is a perfectly
+ * legal part of a date style in `office:automatic-styles`, and a crafted file
+ * can put one before the real body. A reader ignores it; we must too, or we
+ * end up comparing text nobody will ever see on screen.
+ *
+ * For the same reason, elements in namespaces that are not part of
+ * OpenDocument are not read at all — a conforming consumer ignores foreign
+ * elements, so anything we took from one would be text the reader never sees.
+ * Unknown elements *within* OpenDocument are still recursed into: that way a
+ * newer version of the format loses its formatting here, never its words.
+ *
  * ## Tracked changes
  *
  * Same policy as .docx — the document is shown as if every change had been
@@ -19,13 +34,39 @@
  * reading order, and the declarations at the top of `office:text`.
  */
 
-import { ELEMENT_NODE, WordStream, attr, children, findElement, tag, textOf } from './common.js';
+import {
+  ELEMENT_NODE,
+  WordStream,
+  attr,
+  childByName,
+  children,
+  findDescendant,
+  hasText,
+  inNamespace,
+  nameIn,
+  tag,
+  textOf,
+} from './common.js';
+
+const OFFICE = new Set(['urn:oasis:names:tc:opendocument:xmlns:office:1.0']);
 
 /**
- * Inline elements that contribute nothing to the reading text. Anything not
- * listed here is treated as a formatting wrapper (`text:span`, `text:a`,
- * `text:ruby`, vendor extensions …) and recursed into, which is the safe
- * default: unknown markup loses its formatting, never its words.
+ * The OpenDocument namespaces whose elements carry body content. Anything
+ * outside this set is foreign markup and is not read.
+ */
+const ODF = new Set([
+  'urn:oasis:names:tc:opendocument:xmlns:office:1.0',
+  'urn:oasis:names:tc:opendocument:xmlns:text:1.0',
+  'urn:oasis:names:tc:opendocument:xmlns:table:1.0',
+  'urn:oasis:names:tc:opendocument:xmlns:drawing:1.0',
+  'urn:oasis:names:tc:opendocument:xmlns:presentation:1.0',
+  'urn:oasis:names:tc:opendocument:xmlns:chart:1.0',
+]);
+
+/**
+ * Inline elements that contribute nothing to the reading text. Anything else
+ * inside OpenDocument is treated as a formatting wrapper (`text:span`,
+ * `text:a`, `text:ruby`, a newer element we have not met) and recursed into.
  */
 const INLINE_SKIP = new Set([
   'note', // footnotes and endnotes
@@ -49,16 +90,17 @@ const INLINE_SKIP = new Set([
  * @returns {import('./common.js').Extraction}
  */
 export function extractOdt(doc, options = {}) {
-  const stream = new WordStream(options.format || 'odt');
   const root = doc.documentElement || doc;
-  const body = findElement(root, 'text') || findElement(root, 'body');
+  const officeBody = childByName(root, OFFICE, 'body');
+  const body = officeBody && childByName(officeBody, OFFICE, 'text');
   if (!body) {
     const error = new Error('no <office:text> in content.xml');
     error.code = 'odt-no-body';
     throw error;
   }
 
-  const state = { trackedChanges: Boolean(findElement(root, 'tracked-changes')) };
+  const stream = new WordStream(options.format || 'odt');
+  const state = { trackedChanges: Boolean(findDescendant(root, ODF, 'tracked-changes')) };
   walkBlocks(body, stream, state);
 
   return stream.finish({ trackedChanges: state.trackedChanges });
@@ -66,8 +108,13 @@ export function extractOdt(doc, options = {}) {
 
 function walkBlocks(node, stream, state, kindOverride) {
   for (const child of children(node)) {
-    const name = tag(child);
-    switch (name) {
+    if (child.nodeType !== ELEMENT_NODE) continue;
+    if (!inNamespace(child, ODF)) {
+      noteDropped(child, stream);
+      continue;
+    }
+
+    switch (child.localName) {
       case 'p':
         emitParagraph(child, stream, state, kindOverride || 'p');
         break;
@@ -119,7 +166,11 @@ function walkInline(node, stream, state) {
       continue;
     }
 
-    const name = tag(child);
+    const name = nameIn(child, ODF);
+    if (!name) {
+      noteDropped(child, stream);
+      continue;
+    }
     if (INLINE_SKIP.has(name)) {
       if (name === 'change' || name === 'change-start') state.trackedChanges = true;
       continue;
@@ -146,5 +197,16 @@ function walkInline(node, stream, state) {
         walkInline(child, stream, state);
         break;
     }
+  }
+}
+
+/**
+ * Foreign markup we are dropping. Empty foreign wrappers are common and
+ * uninteresting; one carrying words means the comparison has a hole in it, and
+ * the user is told rather than left to assume the text was never there.
+ */
+function noteDropped(element, stream) {
+  if (element.nodeType === ELEMENT_NODE && hasText(element)) {
+    stream.warn('droppedContent', { part: tag(element) || 'unknown' });
   }
 }

@@ -17,7 +17,7 @@
  * a file cannot be added to the app and quietly left out of offline support.
  */
 
-const CACHE_VERSION = 'redline-v2';
+const CACHE_VERSION = 'redline-v3';
 
 /** Every file the app needs to run, relative to this worker's scope. */
 const PRECACHE = [
@@ -107,13 +107,18 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     (async () => {
-      const cached = await caches.match(request, { ignoreSearch: true });
+      // Look only in this version's cache. `caches.match()` searches every
+      // cache in the origin, and on a shared host — a github.io user page, say
+      // — that means another project's entry for one of these URLs could be
+      // served here indefinitely.
+      const cache = await caches.open(CACHE_VERSION);
+      const cached = await cache.match(request, { ignoreSearch: true });
       if (cached) return cached;
 
       // A navigation to any path inside the scope is the app itself: serve the
       // shell rather than failing, so a bookmarked deep link works offline.
       if (request.mode === 'navigate') {
-        const shell = await caches.match('index.html', { ignoreSearch: true });
+        const shell = await cache.match('index.html', { ignoreSearch: true });
         if (shell) return shell;
       }
 

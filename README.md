@@ -107,6 +107,10 @@ Worth knowing before you rely on it:
 - **Tracked changes are shown as accepted.** Insertions kept, deletions dropped.
   The app says which side had revision marks. Comparing "before and after
   accepting changes" in one file is not what this tool does.
+- **Some parts of a document are not compared** — headers, footers, footnotes
+  and comments by design, and anything in a part redline cannot read, such as a
+  chart or an embedded object. Where text is dropped, it says so rather than
+  leaving a silent hole. Body text, tables and text boxes *are* compared.
 - **Password-protected files are refused.** Remove the password first; there is
   no decryption here.
 - **A move looks like a deletion plus an insertion**, because that is what a

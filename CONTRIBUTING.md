@@ -19,6 +19,14 @@ breaks one of them is a change to a different product.
 4. **Errors explain themselves.** A user who drops the wrong file should be told
    what the file is and what to do about it — not "an error occurred". Every
    message lives in `src/i18n.js`.
+5. **What we compare is what the reader sees.** Documents are attacker-supplied.
+   Elements are therefore matched on (namespace, local name) and at the position
+   the format specifies — never on the local name alone, or a document can carry
+   a decoy body that a word processor ignores and we compare instead. Anything
+   dropped without being understood raises a warning if it contained text, so a
+   hole in the comparison is visible rather than silent. `test/docx.test.js` and
+   `test/odt.test.js` have a "decoy content" section; add to it rather than
+   loosening it.
 
 ## Layout
 

@@ -54,6 +54,11 @@ Use the generated fixtures, then a real document of your own.
 - [ ] `agreement-tracked.docx`: the tracked-changes notice appears and the text
       shown is the document with all changes accepted.
 - [ ] Comparing a file with itself says the documents are identical.
+- [ ] `textbox-v1.docx` vs `textbox-v2.docx`: the fee inside the text box is
+      compared, and the change is found. Open both in Word to confirm the box
+      is what the reader sees.
+- [ ] `decoy-body.docx` and `decoy-body.odt`: the text shown is the one Word and
+      LibreOffice render (it starts with "REAL"), never the decoy.
 
 ## 4. Reading the result
 

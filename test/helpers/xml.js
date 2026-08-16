@@ -8,10 +8,15 @@
  * hands them a real `Document`.
  *
  * It is not a conforming XML parser and does not try to be: no DTDs, no
- * namespace resolution (the extractors look attributes up by local name), no
- * validation. It handles what office XML actually contains — elements,
+ * validation, no attribute namespaces (the extractors look attributes up by
+ * local name). It handles what office XML actually contains — elements,
  * attributes, text, CDATA, comments, processing instructions, character and
  * the five built-in entity references.
+ *
+ * It does resolve *element* namespaces, because the extractors depend on them:
+ * a `<decoy:body>` planted before the real `<w:body>` is distinguishable only
+ * by the URI its prefix is bound to, and getting that wrong is what lets a
+ * crafted document substitute the text being compared.
  */
 
 const ELEMENT_NODE = 1;
@@ -36,6 +41,8 @@ function decodeEntities(text) {
 }
 
 const localOf = (qualifiedName) => qualifiedName.split(':').pop();
+const prefixOf = (qualifiedName) =>
+  qualifiedName.includes(':') ? qualifiedName.slice(0, qualifiedName.indexOf(':')) : '';
 
 class Node {
   constructor(nodeType) {
@@ -52,12 +59,36 @@ class TextNode extends Node {
 }
 
 class Element extends Node {
-  constructor(qualifiedName, attributes) {
+  constructor(qualifiedName, attributes, namespaceURI) {
     super(ELEMENT_NODE);
     this.nodeName = qualifiedName;
     this.localName = localOf(qualifiedName);
+    this.namespaceURI = namespaceURI;
     this.attributes = attributes;
   }
+}
+
+/**
+ * Resolve the namespace declarations on one element against those in force
+ * around it.
+ *
+ * The prefix in the file is arbitrary — `w:body` and `decoy:body` differ only
+ * by the URI their prefixes are bound to, and telling them apart is the whole
+ * point of tracking this. Scopes inherit through the prototype chain, so a
+ * lookup walks outwards for free.
+ */
+function scopeFor(parentScope, attributes) {
+  let scope = parentScope;
+  for (const attribute of attributes) {
+    if (attribute.name === 'xmlns') {
+      if (scope === parentScope) scope = Object.create(parentScope);
+      scope[''] = attribute.value;
+    } else if (attribute.name.startsWith('xmlns:')) {
+      if (scope === parentScope) scope = Object.create(parentScope);
+      scope[attribute.name.slice(6)] = attribute.value;
+    }
+  }
+  return scope;
 }
 
 /**
@@ -67,6 +98,8 @@ class Element extends Node {
 export function parseXml(source) {
   const root = { nodeType: 9, childNodes: [], documentElement: null };
   const stack = [root];
+  /** Namespace scopes, one per open element, parallel to `stack`. */
+  const scopes = [Object.create(null)];
   let pos = 0;
 
   const fail = (message) => {
@@ -118,6 +151,7 @@ export function parseXml(source) {
       if (stack.length < 2) fail(`unexpected </${name}>`);
       if (open.nodeName !== name) fail(`</${name}> closes <${open.nodeName}>`);
       stack.pop();
+      scopes.pop();
       pos = end + 1;
       continue;
     }
@@ -131,11 +165,20 @@ export function parseXml(source) {
 
     const nameMatch = /^[^\s/>]+/.exec(inner);
     if (!nameMatch) fail('tag without a name');
-    const element = new Element(nameMatch[0], parseAttributes(inner.slice(nameMatch[0].length)));
+    const qualifiedName = nameMatch[0];
+    const attributes = parseAttributes(inner.slice(qualifiedName.length));
+    const scope = scopeFor(scopes[scopes.length - 1], attributes);
+    // An undeclared prefix leaves the element in no namespace, which is what
+    // the extractors need in order to refuse it.
+    const namespaceURI = scope[prefixOf(qualifiedName)] ?? null;
+    const element = new Element(qualifiedName, attributes, namespaceURI);
 
     stack[stack.length - 1].childNodes.push(element);
     if (stack.length === 1) root.documentElement = root.documentElement || element;
-    if (!selfClosing) stack.push(element);
+    if (!selfClosing) {
+      stack.push(element);
+      scopes.push(scope);
+    }
     pos = end + 1;
   }
 

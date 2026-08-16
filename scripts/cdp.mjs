@@ -167,8 +167,16 @@ export async function openPage(cdp, url) {
    * own target — so "go offline" has to be told to the worker as well, or the
    * worker happily reaches a server the page can no longer see, and an offline
    * test proves nothing.
+   *
+   * Auto-attach is switched on only when it is needed (see `setOffline`), and
+   * never before: while it is on, a `window.open()` that keeps an opener
+   * reference never returns, and `Runtime.evaluate` deadlocks with it. That is
+   * a debugger artefact — the same call takes 18ms with auto-attach off — but
+   * it would make an ordinary "open the report in a tab" untestable.
    */
   const workerSessions = new Set();
+  let autoAttaching = false;
+
   cdp.on('Target.attachedToTarget', async (params) => {
     const type = params.targetInfo?.type;
     if (type !== 'service_worker' && type !== 'worker' && type !== 'shared_worker') return;
@@ -176,11 +184,14 @@ export async function openPage(cdp, url) {
     await cdp.send('Network.enable', {}, params.sessionId).catch(() => {});
   });
   cdp.on('Target.detachedFromTarget', (params) => workerSessions.delete(params.sessionId));
-  await cdp.send('Target.setAutoAttach', {
-    autoAttach: true,
-    waitForDebuggerOnStart: false,
-    flatten: true,
-  });
+
+  /** Attach to the page's workers, announcing any that are already running. */
+  async function attachWorkers() {
+    if (autoAttaching) return;
+    autoAttaching = true;
+    await cdp.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
+    await sleep(200);
+  }
 
   cdp.on('Runtime.consoleAPICalled', (params, sid) => {
     if (sid !== sessionId) return;
@@ -297,6 +308,7 @@ export async function openPage(cdp, url) {
      * at once; use this to make the page itself believe it too.
      */
     async setOffline(offline) {
+      await attachWorkers();
       const conditions = {
         offline,
         latency: 0,

@@ -290,7 +290,12 @@ ins { color: #157a45; background: #e6f6ec; text-decoration: underline; }
 export function openReport(model) {
   const html = buildReport(model);
   const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-  const tab = window.open(url, '_blank', 'noopener');
+  // Not `noopener`: with it in the features string `window.open` returns null
+  // by specification, which would leave us unable to tell a blocked pop-up
+  // from a successful one — and every export would claim to have failed. The
+  // report is same-origin and contains no script, so an opener reference costs
+  // nothing here.
+  const tab = window.open(url, '_blank');
   // Give the new tab time to load before dropping the blob; revoking too early
   // leaves the user with a blank page.
   setTimeout(() => URL.revokeObjectURL(url), 60000);

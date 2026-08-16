@@ -88,22 +88,43 @@ test('the cache version looks like a version', async () => {
   assert.match(version[1], /^redline-v\d+/);
 });
 
-test('no source file reaches the network', async () => {
-  // The whole promise of the app: the only URLs in the source are same-origin
-  // paths. A fetch() of an absolute URL, or a CDN reference, would break it.
+/**
+ * XML namespace URIs are identifiers, not addresses — nothing ever fetches
+ * them, and the formats define them as these exact strings. Everything else
+ * that looks like a URL in the source is forbidden.
+ */
+const NAMESPACE_URI = /^https?:\/\/(schemas\.openxmlformats\.org|purl\.oclc\.org\/ooxml|schemas\.microsoft\.com\/office|www\.w3\.org)\//;
+
+/** Strip comments and comment-only lines, so prose about URLs is not scanned. */
+async function codeOf(path) {
+  const text = await readFile(join(ROOT, path), 'utf8');
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('\n')
+    .filter((line) => !/^\s*(\/\/|\*)/.test(line))
+    .join('\n');
+}
+
+test('no source file references an external URL', async () => {
+  // The whole promise of the app: every URL in the source resolves to this
+  // origin. A CDN reference, or an absolute URL handed to any loader, breaks it.
   const sources = (await Promise.all([walk('src'), walk('styles')])).flat();
   for (const path of sources) {
-    const text = await readFile(join(ROOT, path), 'utf8');
-    const withoutComments = text
-      .replace(/\/\*[\s\S]*?\*\//g, '')
-      .split('\n')
-      .filter((line) => !/^\s*(\/\/|\*)/.test(line))
-      .join('\n');
-    const urls = withoutComments.match(/https?:\/\/[^\s'")]+/g) || [];
-    assert.deepEqual(
-      urls,
-      [],
-      `${relative('.', path)} references an external URL: ${urls.join(', ')}`,
+    const urls = ((await codeOf(path)).match(/https?:\/\/[^\s'")]+/g) || []).filter(
+      (url) => !NAMESPACE_URI.test(url),
     );
+    assert.deepEqual(urls, [], `${relative('.', path)} references an external URL`);
+  }
+});
+
+test('no source file calls a network API', async () => {
+  // The stronger statement, and the one that actually holds the promise up:
+  // the app never asks the network for anything, whatever the URL would be.
+  // (`sw.js` is exempt — serving a cache miss is the one legitimate fetch.)
+  const forbidden = /\b(fetch|XMLHttpRequest|WebSocket|EventSource|importScripts|sendBeacon)\s*\(/;
+  const sources = (await Promise.all([walk('src'), walk('styles')])).flat();
+  for (const path of sources) {
+    const match = forbidden.exec(await codeOf(path));
+    assert.equal(match, null, `${relative('.', path)} calls ${match && match[1]}()`);
   }
 });

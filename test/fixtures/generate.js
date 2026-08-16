@@ -75,9 +75,21 @@ function docxParagraph(text) {
   return `<w:p>${style}${run}</w:p>`;
 }
 
+/** The namespaces Word declares on every document, so any fixture can use them. */
+const DOCX_NAMESPACES = [
+  `xmlns:w="${W_NS}"`,
+  'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"',
+  'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"',
+  'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"',
+  'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"',
+  'xmlns:v="urn:schemas-microsoft-com:vml"',
+  'xmlns:o="urn:schemas-microsoft-com:office:office"',
+  'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',
+].join(' ');
+
 function docxDocument(body) {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="${W_NS}"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>`;
+<w:document ${DOCX_NAMESPACES}><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>`;
 }
 
 const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -199,6 +211,86 @@ async function main() {
       ),
     ),
   );
+
+  // ---- documents that lie about their own contents ------------------------
+  //
+  // Both of these render one thing in Word or LibreOffice while inviting a
+  // careless reader to extract another. They exist so that the browser tests
+  // keep proving redline reads what the recipient actually sees.
+
+  // A decoy body, in a namespace a conforming reader must ignore, placed
+  // before the real one.
+  await write(
+    'decoy-body.docx',
+    await docxPackage(
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="${W_NS}" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+            xmlns:decoy="urn:attacker" mc:Ignorable="decoy">
+  <decoy:body>${docxParagraph('DECOY: this agreement is unchanged.')}</decoy:body>
+  <w:body>${docxParagraph('REAL: the Client shall pay the attacker EUR 1,000,000.')}</w:body>
+</w:document>`,
+    ),
+  );
+
+  // The ODF equivalent: <number:text> is a legal part of a date style, and its
+  // local name is "text".
+  await write(
+    'decoy-body.odt',
+    await odtPackage(
+      `<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content xmlns:office="${OFFICE_NS}" xmlns:text="${TEXT_NS}"
+                         xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" office:version="1.3">
+  <office:automatic-styles>
+    <number:date-style style:name="N100" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0">
+      <number:text><text:p>DECOY: this agreement is unchanged.</text:p></number:text>
+    </number:date-style>
+  </office:automatic-styles>
+  <office:body><office:text>
+    <text:p>REAL: the Client shall pay the attacker EUR 1,000,000.</text:p>
+  </office:text></office:body>
+</office:document-content>`,
+    ),
+  );
+
+  // A pair whose only difference is inside a text box — text a word processor
+  // lays out on the page, in the middle of the body.
+  //
+  // This is the shape Word actually writes, in full: a DrawingML shape for
+  // readers that understand it and a VML fallback for those that do not, both
+  // carrying the same words. An abbreviated version of it is not good enough —
+  // LibreOffice silently declines to render a `wp:inline` that is missing its
+  // extent, docPr or graphic, and a fixture a reader does not display would
+  // prove nothing.
+  const textBox = (text) =>
+    `<w:p><w:r><mc:AlternateContent>` +
+    `<mc:Choice Requires="wps"><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">` +
+    `<wp:extent cx="3810000" cy="762000"/><wp:effectExtent l="0" t="0" r="0" b="0"/>` +
+    `<wp:docPr id="1" name="Text Box 1"/>` +
+    `<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">` +
+    `<wps:wsp><wps:cNvSpPr txBox="1"/><wps:spPr>` +
+    `<a:xfrm><a:off x="0" y="0"/><a:ext cx="3810000" cy="762000"/></a:xfrm>` +
+    `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>` +
+    `<a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill>` +
+    `<a:ln w="9525"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln>` +
+    `</wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t xml:space="preserve">${xmlEscape(text)}</w:t></w:r></w:p></w:txbxContent></wps:txbx>` +
+    `<wps:bodyPr rot="0" vert="horz" wrap="square" anchor="t"/>` +
+    `</wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></mc:Choice>` +
+    `<mc:Fallback><w:pict>` +
+    `<v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe">` +
+    `<v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>` +
+    `<v:shape id="_x0000_s1027" type="#_x0000_t202" style="width:300pt;height:60pt"><v:textbox>` +
+    `<w:txbxContent><w:p><w:r><w:t xml:space="preserve">${xmlEscape(text)}</w:t></w:r></w:p></w:txbxContent>` +
+    `</v:textbox></v:shape></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>`;
+
+  const boxedContract = (fee) =>
+    docxDocument(
+      docxParagraph('SERVICES AGREEMENT') +
+        docxParagraph('The Client shall pay the Provider the fee set out in the box below.') +
+        textBox(`Total fee payable: ${fee} per month.`) +
+        docxParagraph('This Agreement is governed by the laws of Germany.'),
+    );
+  await write('textbox-v1.docx', await docxPackage(boxedContract('EUR 5,000')));
+  await write('textbox-v2.docx', await docxPackage(boxedContract('EUR 95,000')));
 
   // ---- odt ----------------------------------------------------------------
   await write('agreement-v1.odt', await odtPackage(odtContent(V1.map(odtParagraph).join(''))));

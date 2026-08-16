@@ -91,6 +91,8 @@ const TABLES = {
       'Comparing {a} with {b}. Only the text is compared; formatting and layout differences are ignored.',
     'notice.layoutUnavailable':
       'Page view needs a PDF on both sides. Showing the text view instead.',
+    'notice.droppedContent':
+      '{name} contains text in a part redline cannot read (for example a chart or an embedded object). That text is not compared — check it by eye.',
     'notice.pdfFonts':
       '{name} uses fonts redline cannot map to characters, so some text may be garbled.',
     'notice.largeDocument':
