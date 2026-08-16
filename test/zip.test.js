@@ -191,3 +191,30 @@ test('handles an empty entry', async () => {
   assert.equal(await zip.readText('empty.txt'), '');
   assert.equal(await zip.readText('empty-deflated.txt'), '');
 });
+
+test('refuses an archive with two entries of the same name', async () => {
+  // Readers disagree about which one is real — Word and LibreOffice reject the
+  // file, unzip extracts both, macOS's previewer takes the last — so a file
+  // that reads differently depending on who opens it is not accepted at all.
+  const bytes = await buildZip([
+    { name: 'word/document.xml', data: '<document>benign</document>' },
+    { name: '[Content_Types].xml', data: '<Types/>' },
+    { name: 'word/document.xml', data: '<document>altered</document>' },
+  ]);
+  await assert.rejects(() => openZip(bytes), (err) => {
+    assert.ok(err instanceof ZipError);
+    assert.equal(err.code, 'duplicate-entry');
+    assert.match(err.message, /word\/document\.xml/);
+    return true;
+  });
+});
+
+test('an archive with distinct names is unaffected', async () => {
+  const zip = await openZip(
+    await buildZip([
+      { name: 'word/document.xml', data: 'a' },
+      { name: 'word/styles.xml', data: 'b' },
+    ]),
+  );
+  assert.deepEqual(zip.names(), ['word/document.xml', 'word/styles.xml']);
+});

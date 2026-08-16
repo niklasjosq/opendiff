@@ -161,7 +161,10 @@ to judge — how it looks, how it feels, and whether the errors are actually
 helpful.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is organised and what a
-change is expected to come with.
+change is expected to come with, and [SECURITY.md](SECURITY.md) for what counts
+as a vulnerability in a tool like this one and how to report it. Short version:
+if you can craft a document whose comparison disagrees with what Word or
+Acrobat displays, we want to hear about it.
 
 ## Deployment
 

@@ -108,6 +108,8 @@ const TABLES = {
       'This looks like a legacy .doc file or a password-protected Office document. redline reads .docx and .odt. Open it in Word or LibreOffice and save it as .docx, and remove the password if it has one.',
     'error.rtf':
       'RTF is not supported. Open the file in Word or LibreOffice and save it as .docx.',
+    'error.ambiguousFormat':
+      'This file is built to be two documents at once — it is a ZIP archive and also carries a PDF header. What you would see depends on which program opened it, so redline will not guess. Ask whoever sent it for the document in one format.',
     'error.binary':
       'This file is not a document redline can read. Supported formats are PDF, DOCX, ODT, TXT and Markdown.',
     'error.zipUnknown':

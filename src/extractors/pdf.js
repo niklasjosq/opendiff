@@ -104,7 +104,12 @@ export async function openPdf(bytes, options = {}) {
     // No CJK cmaps are vendored (they are megabytes); documents that need them
     // extract as garbled text, which is called out in the README.
     cMapUrl: null,
-    isEvalSupported: false, // never run JavaScript found inside a PDF
+    // JavaScript inside a PDF is never run: the viewer options that would
+    // enable it are not passed, annotations are never requested, and pages are
+    // only ever rasterised. `isEvalSupported` is belt and braces — current
+    // pdf.js generates no code at all, so the flag is a no-op there, but it
+    // costs nothing and says what is intended.
+    isEvalSupported: false,
     useSystemFonts: false, // do not probe the user's installed fonts
     disableAutoFetch: true,
     enableXfa: false,

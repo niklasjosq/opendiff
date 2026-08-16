@@ -99,6 +99,32 @@ export function looksLikeText(bytes) {
 }
 
 /**
+ * How far into a file a PDF reader will look for the header. pdf.js and
+ * Acrobat both scan a leading window rather than requiring offset 0.
+ */
+const PDF_HEADER_WINDOW = 1024;
+
+/**
+ * Does `%PDF-` appear somewhere after the start of the file?
+ *
+ * A file can be built to satisfy two formats at once — a ZIP whose first entry
+ * happens to contain a PDF header. Readers then disagree about what it is:
+ * Acrobat shows one document, a word processor shows another. Nobody needs
+ * such a file, so the app refuses it rather than picking a side.
+ *
+ * @param {Uint8Array} bytes
+ * @returns {boolean}
+ */
+export function hasLatePdfHeader(bytes) {
+  const signature = ascii('%PDF-');
+  const limit = Math.min(bytes.length, PDF_HEADER_WINDOW);
+  for (let offset = 1; offset <= limit - signature.length; offset++) {
+    if (startsWith(bytes, signature, offset)) return true;
+  }
+  return false;
+}
+
+/**
  * Classify a file by its leading bytes.
  * @param {Uint8Array} bytes
  * @returns {string} one of CONTAINER

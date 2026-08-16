@@ -9,6 +9,7 @@ import {
   extensionOf,
   formatFromZipNames,
   formatLabel,
+  hasLatePdfHeader,
   isOdfText,
   looksLikeText,
   sniffContainer,
@@ -120,4 +121,34 @@ test('format labels are the ones shown on the badges', () => {
   assert.equal(formatLabel(FORMAT.ODT), 'ODT');
   assert.equal(formatLabel(FORMAT.MD), 'Markdown');
   assert.equal(formatLabel(FORMAT.TXT), 'Text');
+});
+
+test('spots a PDF header hidden inside another container', () => {
+  // A file built to be two documents at once: a ZIP whose first entry carries
+  // a PDF header where Acrobat and pdf.js will find it.
+  const zip = bytes([0x50, 0x4b, 0x03, 0x04], 'x'.repeat(30), '%PDF-1.7', 'x'.repeat(200));
+  assert.equal(sniffContainer(zip), CONTAINER.ZIP);
+  assert.equal(hasLatePdfHeader(zip), true);
+});
+
+test('an ordinary PDF is not called ambiguous', () => {
+  // The header at offset 0 is the file saying what it is, not a second claim.
+  const pdf = bytes('%PDF-1.7\n', 'body '.repeat(50));
+  assert.equal(sniffContainer(pdf), CONTAINER.PDF);
+  assert.equal(hasLatePdfHeader(pdf), false);
+});
+
+test('a PDF header beyond the window a reader scans is ignored', () => {
+  // Far enough in, no PDF reader would find it — it is just file content, and
+  // refusing the document would be wrong.
+  const zip = bytes([0x50, 0x4b, 0x03, 0x04], 'x'.repeat(1400), '%PDF-1.7');
+  assert.equal(hasLatePdfHeader(zip), false);
+});
+
+test('the phrase %PDF- in ordinary text is not a second format', () => {
+  const text = bytes('The file begins with %PDF- and is therefore a PDF.');
+  assert.equal(sniffContainer(text), CONTAINER.TEXT);
+  // It does match the window rule, which is why the check is only applied to
+  // ZIP containers, never to text.
+  assert.equal(hasLatePdfHeader(text), true);
 });

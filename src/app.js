@@ -13,6 +13,7 @@ import {
   FORMAT,
   formatFromZipNames,
   formatLabel,
+  hasLatePdfHeader,
   isOdfText,
   sniffContainer,
   textFormatFor,
@@ -119,6 +120,11 @@ export async function resolveDocument(bytes, fileName) {
       return { format: textFormatFor(fileName), zip: null };
 
     case CONTAINER.ZIP: {
+      // A ZIP carrying a PDF header where a PDF reader will find it is a file
+      // built to be two documents at once. Which one you see depends on which
+      // program opens it, so there is no honest answer to give.
+      if (hasLatePdfHeader(bytes)) throw new UserError(t('error.ambiguousFormat'));
+
       const { openZip } = await import('./zip.js');
       let zip;
       try {

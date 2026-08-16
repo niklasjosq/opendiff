@@ -1,0 +1,20 @@
+# Keep line endings LF everywhere. A shell script or a service worker checked
+# out with CRLF on Windows does not run, and the PDF fixtures are compared byte
+# for byte, so nothing here may be "helpfully" translated.
+* text=auto eol=lf
+
+# Binary, never touched.
+*.png binary
+*.pdf binary
+*.docx binary
+*.odt binary
+*.wasm binary
+*.ttf binary
+*.otf binary
+*.pfb binary
+*.icc binary
+
+# The vendored library is not our code: keep it out of diffs and out of the
+# language statistics.
+vendor/** linguist-vendored
+docs/** linguist-documentation

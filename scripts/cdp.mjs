@@ -76,6 +76,9 @@ export async function launchChrome({ headed = false, windowSize = '1400,900' } =
     'about:blank',
   ];
   if (!headed) args.unshift('--headless=new', '--hide-scrollbars');
+  // CI containers usually lack the user namespaces Chrome's sandbox needs, and
+  // /dev/shm is typically 64 MB there, which crashes the renderer on a big PDF.
+  if (process.env.CI) args.push('--no-sandbox', '--disable-dev-shm-usage');
 
   const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
   const wsUrl = await new Promise((res, rej) => {

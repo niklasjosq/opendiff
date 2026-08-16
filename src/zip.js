@@ -226,8 +226,15 @@ function readCentralDirectory(bytes, view, { entryCount, offset, size }) {
     if (extraLength) {
       applyZip64Extra(entry, bytes.subarray(pos + 46 + nameLength, pos + 46 + nameLength + extraLength));
     }
-    // A duplicated name is malformed; the first one wins, as unzip does.
-    if (!entries.has(name)) entries.set(name, entry);
+    // Two entries with the same name is malformed, and readers disagree about
+    // which one is real: Word and LibreOffice refuse the file outright, while
+    // `unzip` extracts both and macOS's previewer quietly takes the last. A
+    // document that shows different text depending on who opens it is not
+    // something to guess at, so it is refused here too.
+    if (entries.has(name)) {
+      throw new ZipError('duplicate-entry', `it contains two entries named “${name}”`);
+    }
+    entries.set(name, entry);
     pos += 46 + nameLength + extraLength + commentLength;
   }
   return entries;

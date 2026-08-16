@@ -74,9 +74,25 @@ function resolvePath(urlPath) {
     return null;
   }
   const rel = normalize(decoded).replace(/^(\.\.[/\\])+/, '');
+  // Nothing beginning with a dot is part of the app, and `.git` in particular
+  // holds the remote URL — which for many people carries a token.
+  if (rel.split(/[/\\]/).some((part) => part.startsWith('.') && part !== '.')) return null;
   const full = join(opts.root, rel);
   if (full !== opts.root && !full.startsWith(opts.root + sep)) return null;
   return full;
+}
+
+/**
+ * Only answer requests addressed to this machine by name or loopback address.
+ *
+ * Without this, any web page the developer visits could point a hostname it
+ * controls at 127.0.0.1 and read the served directory through the browser —
+ * DNS rebinding. The check costs one string comparison.
+ */
+function hostAllowed(host) {
+  if (!host) return false;
+  const name = host.replace(/:\d+$/, '').replace(/^\[|\]$/g, '').toLowerCase();
+  return name === 'localhost' || name === '127.0.0.1' || name === '::1' || name === opts.host;
 }
 
 function send(res, status, body, headers = {}) {
@@ -90,6 +106,7 @@ function send(res, status, body, headers = {}) {
 
 const server = createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method Not Allowed');
+  if (!hostAllowed(req.headers.host)) return send(res, 403, 'Forbidden');
 
   let path = resolvePath(req.url || '/');
   if (!path) return send(res, 403, 'Forbidden');
@@ -130,6 +147,11 @@ server.listen(opts.port, opts.host, () => {
   const { port } = server.address();
   process.stdout.write(`REDLINE_PORT=${port}\n`);
   process.stderr.write(`redline: serving ${opts.root} at http://${opts.host}:${port}/\n`);
+  if (opts.host !== '127.0.0.1' && opts.host !== 'localhost' && opts.host !== '::1') {
+    process.stderr.write(
+      `redline: WARNING — bound to ${opts.host}, so this folder is readable by anyone who can reach this machine.\n`,
+    );
+  }
 });
 
 for (const signal of ['SIGINT', 'SIGTERM']) {

@@ -16,6 +16,7 @@ import os
 import socketserver
 import sys
 from http.server import HTTPServer, SimpleHTTPRequestHandler
+from urllib.parse import unquote
 
 MIME = {
     ".html": "text/html; charset=utf-8",
@@ -61,9 +62,35 @@ class Server(HTTPServer):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    #: Filled in by main(); the address the server was told to bind.
+    allowed_host = "127.0.0.1"
+
     def guess_type(self, path):
         _, ext = os.path.splitext(str(path).lower())
         return MIME.get(ext, "application/octet-stream")
+
+    def host_allowed(self):
+        """Only answer requests addressed to this machine.
+
+        Without this, any web page the developer visits could point a hostname
+        it controls at 127.0.0.1 and read the served directory through the
+        browser — DNS rebinding.
+        """
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
+        return host in ("localhost", "127.0.0.1", "::1", self.allowed_host)
+
+    def send_head(self):
+        if not self.host_allowed():
+            self.send_error(403, "Forbidden")
+            return None
+        # Nothing beginning with a dot is part of the app, and `.git` in
+        # particular holds the remote URL — which for many people carries a
+        # token.
+        path = self.path.split("?", 1)[0].split("#", 1)[0]
+        if any(part.startswith(".") and part != "." for part in unquote(path).split("/")):
+            self.send_error(403, "Forbidden")
+            return None
+        return super().send_head()
 
     def end_headers(self):
         # Dev server: never let the browser HTTP-cache a file we just edited.
@@ -101,10 +128,18 @@ def main():
     # SimpleHTTPRequestHandler serves the process' working directory.
     os.chdir(args.root)
 
+    Handler.allowed_host = args.host
     server = bind(args.host, args.port)
     port = server.server_address[1]
     print(f"REDLINE_PORT={port}", flush=True)
     print(f"redline: serving {args.root} at http://{args.host}:{port}/", file=sys.stderr, flush=True)
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        print(
+            f"redline: WARNING - bound to {args.host}, so this folder is readable "
+            "by anyone who can reach this machine.",
+            file=sys.stderr,
+            flush=True,
+        )
     try:
         server.serve_forever()
     except KeyboardInterrupt:
