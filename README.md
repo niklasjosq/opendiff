@@ -31,8 +31,28 @@ nothing else on the network can reach it, and opens the app. If you have Chrome,
 Edge or Brave it opens in a clean app window with no tabs or address bar.
 
 **You need** either `python3` or `node` — almost every machine has one already
-(macOS and Linux ship `python3`). And a current browser: Chrome, Edge, Brave,
-Firefox or Safari.
+(macOS and Linux ship `python3`) — and a current browser.
+
+### Where it runs
+
+The app itself is a web page, so it runs anywhere a modern browser does:
+**macOS, Windows, Linux and ChromeOS**, and on tablets and phones (workable,
+though two columns of contract on a phone is not a pleasure). The only real
+requirement is the browser version:
+
+| | Minimum | Why |
+| --- | --- | --- |
+| Chrome, Edge, Brave, Opera | 92 | `DecompressionStream`, for reading `.docx` and `.odt` |
+| Firefox | 114 | as above, plus module workers |
+| Safari | 16.4 | `DecompressionStream` arrived late here |
+
+The *launcher* is the only part that cares which operating system you are on:
+
+| | `./start.sh` | `Redline.command` | Run the server directly |
+| --- | --- | --- | --- |
+| macOS | yes | yes (double-click) | yes |
+| Linux | yes | — | yes |
+| Windows | in Git Bash or WSL | — | yes — see below |
 
 **To stop it:** `Ctrl-C` in the terminal. The server disappears with it.
 
@@ -108,6 +128,8 @@ To remove it: `chrome://apps` → right-click → *Remove*.
 formats. **Pages** appears when both sides are PDFs and shows the changes
 highlighted on the real pages, where they sit in the signed copy — the view you
 want when someone says "look at page 14".
+
+![The same comparison in Pages view: both PDFs rendered as pages, with the changed words highlighted in place](docs/screenshot-pages.png)
 
 ### Keyboard
 

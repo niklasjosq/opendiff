@@ -43,16 +43,16 @@ const PRECACHE = [
   'src/extractors/text.js',
 
   'icons/icon.svg',
-  'icons/icon-maskable.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
+  // icons/icon-maskable.svg is the source the maskable PNG is drawn from; the
+  // manifest names the PNG, so nothing ever requests the SVG.
 
+  // Only the single-colour mark: it is the one the app paints, as a CSS mask.
+  // The fixed-colour copies beside it exist to be handed out — to a README, a
+  // slide, an email — and an offline install has no reason to carry them.
   'brand/hegemann-mark.svg',
-  'brand/hegemann-mark-black.svg',
-  'brand/hegemann-mark-white.svg',
-  'brand/hegemann-mark-black.png',
-  'brand/hegemann-mark-white.png',
 
   'vendor/pdfjs/pdf.mjs',
   'vendor/pdfjs/pdf.worker.mjs',

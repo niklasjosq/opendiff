@@ -10,8 +10,17 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const RUNTIME_DIRECTORIES = ['src', 'styles', 'icons', 'brand', 'vendor'];
 /** Files at the repo root that the app needs at runtime. */
 const RUNTIME_ROOT_FILES = ['index.html', 'manifest.webmanifest'];
-/** Vendored files that exist for licence compliance, not for the app to load. */
-const NOT_LOADED = /(^|\/)(LICENSE|README\.md)/;
+/**
+ * Files that live in a runtime directory but that the app never requests, so
+ * precaching them would make every offline install carry something it cannot
+ * display:
+ *
+ *   - licences and notes, which are there for compliance and for readers;
+ *   - the fixed-colour brand marks, which exist to be handed out to a README,
+ *     a slide or an email — the app paints `hegemann-mark.svg` as a CSS mask;
+ *   - the maskable icon's SVG source, since the manifest names the PNG.
+ */
+const NOT_LOADED = /(^|\/)(LICENSE|README\.md)|hegemann-mark-(black|white)\.(svg|png)$|icons\/icon-maskable\.svg$/;
 
 async function walk(directory) {
   const out = [];

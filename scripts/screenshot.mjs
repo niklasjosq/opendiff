@@ -21,7 +21,6 @@ const FIXTURES = join(ROOT, 'test/fixtures/generated');
 
 const SHOTS = [
   { file: 'screenshot.png', scheme: 'light', mode: 'flow', a: 'agreement-v1.docx', b: 'agreement-v2.docx' },
-  { file: 'screenshot-dark.png', scheme: 'dark', mode: 'flow', a: 'agreement-v1.docx', b: 'agreement-v2.docx' },
   { file: 'screenshot-pages.png', scheme: 'light', mode: 'layout', a: 'agreement-v1.pdf', b: 'agreement-v2.pdf' },
   // The link preview: 1200×630 is what Open Graph and Twitter cards expect,
   // and it is the app itself rather than a mock-up, so it cannot drift from
