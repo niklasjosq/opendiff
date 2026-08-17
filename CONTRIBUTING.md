@@ -122,3 +122,33 @@ error messages actually help. Run it before a release.
 3. Bump `CACHE_VERSION` in `sw.js` if any precached file changed — otherwise
    installed copies keep serving the old version.
 4. Push to `main`; the workflow tests and publishes.
+
+## Deploying
+
+Pushing to `main` runs both suites and publishes the repository to GitHub Pages
+exactly as it is — there is nothing to build. Every path is relative, so it
+works from a project subpath as readily as from a domain root. Any static host
+works the same way: copy the folder. The only requirement is HTTPS (or
+localhost), which the service worker needs.
+
+### Publishing it somewhere else
+
+The site's own address appears in `index.html` (the canonical link and the
+`og:`/`twitter:` tags), `robots.txt`, `sitemap.xml` and `llms.txt`. Change them
+together — `test/seo.test.js` fails when they disagree, which is there to stop a
+move from quietly breaking link previews and sitemaps.
+
+The files that exist to be found, and by whom:
+
+| File | Read by |
+| --- | --- |
+| `robots.txt` | Crawlers. Everything is allowed, including the AI crawlers most sites block — there is no user content here to protect. |
+| `sitemap.xml` | Search engines. One page, because the app is one page. |
+| `llms.txt` | Language models: a plain-language summary and the answers to the questions people ask, so an assistant can describe the project without scraping the DOM. |
+| `AGENTS.md` | Coding agents working in the repository. |
+| JSON-LD in `index.html` | `SoftwareApplication` and `FAQPage` structured data. |
+
+The landing copy is deliberately duplicated between `index.html` and
+`src/i18n.js`: a page whose text only exists after JavaScript has run is a blank
+page to most of the crawlers that feed answering assistants. `test/seo.test.js`
+keeps the two identical.
