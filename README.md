@@ -9,7 +9,7 @@ network request of any kind. The whole tool is a folder of static files that
 runs inside your browser tab — which is what makes it usable for the documents
 you are not allowed to send anywhere.
 
-**[Try it without installing anything →](https://hegemann-technologies.github.io/redline/)**
+**[Try it without installing anything →](https://niklasjosq.github.io/opendiff/)**
 
 ![redline comparing two versions of a services agreement: the change list on the left, the original and revised text side by side, with deletions struck through in red and insertions underlined in green](docs/screenshot.png)
 
@@ -18,8 +18,8 @@ you are not allowed to send anywhere.
 ## Run it on your own machine
 
 ```sh
-git clone https://github.com/hegemann-technologies/redline.git
-cd redline
+git clone https://github.com/niklasjosq/opendiff.git
+cd opendiff
 ./start.sh
 ```
 

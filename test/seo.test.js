@@ -10,7 +10,7 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (file) => readFile(join(ROOT, file), 'utf8');
 
 /** The one address all the discovery metadata has to agree on. */
-const SITE = 'https://hegemann-technologies.github.io/redline/';
+const SITE = 'https://niklasjosq.github.io/opendiff/';
 
 /** Crude but sufficient: the visible text a crawler would take from the HTML. */
 function visibleText(html) {

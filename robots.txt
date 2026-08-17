@@ -1,4 +1,4 @@
-# redline — https://hegemann-technologies.github.io/redline/
+# redline — https://niklasjosq.github.io/opendiff/
 #
 # Everything here is welcome to be crawled, indexed, summarised and quoted,
 # including by the crawlers that feed and train answering assistants. The whole
@@ -70,4 +70,4 @@ Allow: /
 Disallow: /test/
 Disallow: /scripts/
 
-Sitemap: https://hegemann-technologies.github.io/redline/sitemap.xml
+Sitemap: https://niklasjosq.github.io/opendiff/sitemap.xml

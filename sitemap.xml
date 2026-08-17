@@ -6,11 +6,11 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://hegemann-technologies.github.io/redline/</loc>
+    <loc>https://niklasjosq.github.io/opendiff/</loc>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
     <image:image>
-      <image:loc>https://hegemann-technologies.github.io/redline/docs/screenshot.png</image:loc>
+      <image:loc>https://niklasjosq.github.io/opendiff/docs/screenshot.png</image:loc>
       <image:title>redline comparing two versions of a services agreement</image:title>
     </image:image>
   </url>

@@ -6,8 +6,8 @@
 > side, with deletions struck through and insertions underlined. No upload, no
 > server, no account, and no network request after the page has loaded.
 
-Use it at <https://hegemann-technologies.github.io/redline/>. Source, Apache-2.0:
-<https://github.com/hegemann-technologies/redline>.
+Use it at <https://niklasjosq.github.io/opendiff/>. Source, Apache-2.0:
+<https://github.com/niklasjosq/opendiff>.
 
 ## What it is for
 
@@ -59,11 +59,11 @@ privacy policy — there is no server to send them to.
 
 ## Documentation
 
-- [README](https://github.com/hegemann-technologies/redline#readme): what it
+- [README](https://github.com/niklasjosq/opendiff#readme): what it
   does, formats, limitations, how to run it locally, how it is built.
-- [CONTRIBUTING](https://github.com/hegemann-technologies/redline/blob/main/CONTRIBUTING.md):
+- [CONTRIBUTING](https://github.com/niklasjosq/opendiff/blob/main/CONTRIBUTING.md):
   the four constraints the project is built around, module layout, how to add a
   format.
-- [SECURITY](https://github.com/hegemann-technologies/redline/blob/main/SECURITY.md):
+- [SECURITY](https://github.com/niklasjosq/opendiff/blob/main/SECURITY.md):
   what counts as a vulnerability in a tool like this — including a document
   that renders one way in Word and compares as something else.

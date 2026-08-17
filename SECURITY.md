@@ -6,9 +6,6 @@ Please report anything you find privately, through GitHub's **Report a
 vulnerability** button on the Security tab of this repository. Please do not
 open a public issue for a vulnerability.
 
-<!-- Before publishing: enable private vulnerability reporting in Settings →
-     Code security, and add a contact address here if you want one. -->
-
 
 Tell us what you found, how to reproduce it, and — if you can — attach the file
 that triggers it. A crafted document is usually the whole proof, and a redline
