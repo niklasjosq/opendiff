@@ -1,0 +1,73 @@
+# redline — https://hegemann-technologies.github.io/redline/
+#
+# Everything here is welcome to be crawled, indexed, summarised and quoted,
+# including by the crawlers that feed and train answering assistants. The whole
+# repository is Apache-2.0, and there is no user content on this site to
+# protect: documents are read in the visitor's own browser and never reach a
+# server, so there is nothing here for a crawler to leak.
+#
+# There is a plain-language summary written for language models at /llms.txt.
+#
+# Note on structure: a crawler that finds a group naming it ignores the "*"
+# group completely, so every group below repeats the same two exclusions rather
+# than relying on inheritance that does not exist.
+
+User-agent: *
+Allow: /
+Disallow: /test/
+Disallow: /scripts/
+
+# Named explicitly, because these are the crawlers site owners most often
+# block, and here the intent is the opposite.
+
+User-agent: GPTBot
+Allow: /
+Disallow: /test/
+Disallow: /scripts/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /test/
+Disallow: /scripts/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /test/
+Disallow: /scripts/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /test/
+Disallow: /scripts/
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /test/
+Disallow: /scripts/
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /test/
+Disallow: /scripts/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /test/
+Disallow: /scripts/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /test/
+Disallow: /scripts/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /test/
+Disallow: /scripts/
+
+User-agent: CCBot
+Allow: /
+Disallow: /test/
+Disallow: /scripts/
+
+Sitemap: https://hegemann-technologies.github.io/redline/sitemap.xml

@@ -705,7 +705,10 @@ function hideError() {
 // ───────────────────────────  wiring  ───────────────────────────
 
 function applyStaticStrings() {
-  document.title = `${t('app.name')} — ${t('app.tagline')}`;
+  // Same string as the <title> in index.html, which is the one search results
+  // show — assembling a different one here would mean the indexed title and the
+  // rendered title disagree.
+  document.title = t('app.documentTitle');
   setText('.intake__title', t('app.tagline'));
   setText('.intake__sub', t('app.sub'));
   setText('#privacy-note', t('app.privacy'));

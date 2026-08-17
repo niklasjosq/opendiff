@@ -1,7 +1,8 @@
-# redline
+# redline — compare two documents, privately, in your browser
 
 Compare two versions of a document and see exactly what changed — every word,
-side by side.
+side by side. Works with **PDF, Word (.docx), OpenDocument (.odt), plain text
+and Markdown**, in any combination.
 
 **Nothing you open here leaves your device.** There is no server, no upload, no
 account and no network request of any kind. The whole tool is a folder of static
@@ -174,6 +175,27 @@ project subpath as readily as from a domain root.
 
 Any static host works the same way: copy the folder. The only requirement is
 HTTPS (or localhost), which the service worker needs.
+
+### If you publish it somewhere else
+
+The site's own address appears in `index.html` (the canonical link and the
+`og:`/`twitter:` tags), `robots.txt`, `sitemap.xml` and `llms.txt`. Change them
+together — `test/seo.test.js` fails if they disagree, which is there to stop a
+move from quietly breaking link previews and sitemaps.
+
+Discovery files, and what each is for:
+
+| File | Read by |
+| --- | --- |
+| `robots.txt` | Crawlers. Everything is allowed, including the AI crawlers most sites block — there is no user content here to protect. |
+| `sitemap.xml` | Search engines. One page, because the app is one page. |
+| `llms.txt` | Language models: a plain-language summary of what this is and the answers to the questions people actually ask, so an assistant can describe it without scraping the DOM. |
+| `AGENTS.md` | Coding agents working in the repository. |
+| JSON-LD in `index.html` | `SoftwareApplication` and `FAQPage` structured data. |
+
+The landing copy is deliberately in `index.html` as well as in `src/i18n.js`: a
+page whose text only exists after JavaScript has run is a blank page to most of
+the crawlers that feed answering assistants.
 
 ## Licence
 

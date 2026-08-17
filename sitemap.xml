@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  One page, because redline is one page: the app is the whole site. The
+  screenshot is listed as image content so it can be found on its own.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://hegemann-technologies.github.io/redline/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://hegemann-technologies.github.io/redline/docs/screenshot.png</image:loc>
+      <image:title>redline comparing two versions of a services agreement</image:title>
+    </image:image>
+  </url>
+</urlset>

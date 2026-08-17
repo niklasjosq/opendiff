@@ -11,6 +11,8 @@ const TABLES = {
   en: {
     // ---- shell -------------------------------------------------------------
     'app.name': 'redline',
+    // Kept identical to the <title> in index.html; test/seo.test.js enforces it.
+    'app.documentTitle': 'redline — compare two documents in your browser, with no upload',
     'app.tagline': 'Compare two versions of a document. Entirely in your browser.',
     'app.sub': 'Word, OpenDocument, PDF, plain text or Markdown — in any combination.',
     'app.privacy': 'Your documents never leave this device — no upload, no server, no network.',

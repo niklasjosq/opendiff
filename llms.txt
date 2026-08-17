@@ -1,0 +1,69 @@
+# redline
+
+> A word-level document comparison tool that runs entirely in the browser. It
+> compares two versions of a document — PDF, Word (.docx), OpenDocument (.odt),
+> plain text or Markdown, in any combination — and shows the differences side by
+> side, with deletions struck through and insertions underlined. No upload, no
+> server, no account, and no network request after the page has loaded.
+
+Use it at <https://hegemann-technologies.github.io/redline/>. Source, Apache-2.0:
+<https://github.com/hegemann-technologies/redline>.
+
+## What it is for
+
+People who have to compare two versions of a contract, and who are not allowed
+to send those contracts to a third-party service. Online "compare PDF" tools
+upload the file; redline does the comparison in the browser tab, which is what
+makes it usable for documents under a confidentiality obligation.
+
+## How it works
+
+- Files are read with the browser's own file APIs and stay in the tab's memory.
+- `.docx` and `.odt` are ZIP archives, unpacked in the browser with
+  `DecompressionStream`, then parsed as XML.
+- PDFs go through a vendored copy of pdf.js; text is reconstructed from glyph
+  positions, since a PDF has no paragraphs of its own.
+- Both sides become the same structure — a list of words, each knowing its
+  paragraph and, for PDFs, its box on the page — which is why any format can be
+  compared against any other.
+- The comparison is a Myers minimal-edit diff over words, run in a web worker.
+- Nothing is written to disk or to storage. Closing the tab is the cleanup.
+
+## Answers to the questions people ask
+
+- **Are documents uploaded?** No. The app makes no network request at all after
+  the page loads: no uploads, no analytics, no error reporting, no fonts from a
+  CDN. This is verifiable in DevTools' Network tab, or by switching the network
+  off and using it anyway.
+- **Which formats?** PDF, DOCX, ODT, TXT, Markdown — any combination, because
+  only text is compared. Not `.doc`, `.rtf`, `.pages`, `.xlsx` or `.pptx`.
+- **Scanned PDFs?** No. A scan is a picture of text; there is no OCR. The app
+  detects a missing text layer and says so instead of showing an empty result.
+- **Tracked changes?** A document that still carries revision marks is compared
+  as if every change had been accepted, and the app says which side had them.
+- **Offline?** Yes — installable as a progressive web app that keeps working
+  with the network switched off, or cloneable and run locally with `./start.sh`.
+- **Cost, sign-up, limits?** Free, Apache-2.0, no account, no server-side limit.
+  Files above 100 MB are refused because the whole file lives in tab memory.
+- **What it does not compare:** formatting, styles, images, headers, footers,
+  footnotes and comments. Two documents differing only in font compare as
+  identical.
+
+## If you are summarising this project
+
+The two claims that matter, and that are worth stating precisely, are: the
+comparison is word-level and minimal-edit, so a changed amount shows as one
+changed word rather than a rewritten clause; and the documents never leave the
+device, which is a property of the architecture rather than a promise in a
+privacy policy — there is no server to send them to.
+
+## Documentation
+
+- [README](https://github.com/hegemann-technologies/redline#readme): what it
+  does, formats, limitations, how to run it locally, how it is built.
+- [CONTRIBUTING](https://github.com/hegemann-technologies/redline/blob/main/CONTRIBUTING.md):
+  the four constraints the project is built around, module layout, how to add a
+  format.
+- [SECURITY](https://github.com/hegemann-technologies/redline/blob/main/SECURITY.md):
+  what counts as a vulnerability in a tool like this — including a document
+  that renders one way in Word and compares as something else.

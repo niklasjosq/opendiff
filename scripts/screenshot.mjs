@@ -23,6 +23,18 @@ const SHOTS = [
   { file: 'screenshot.png', scheme: 'light', mode: 'flow', a: 'agreement-v1.docx', b: 'agreement-v2.docx' },
   { file: 'screenshot-dark.png', scheme: 'dark', mode: 'flow', a: 'agreement-v1.docx', b: 'agreement-v2.docx' },
   { file: 'screenshot-pages.png', scheme: 'light', mode: 'layout', a: 'agreement-v1.pdf', b: 'agreement-v2.pdf' },
+  // The link preview: 1200×630 is what Open Graph and Twitter cards expect,
+  // and it is the app itself rather than a mock-up, so it cannot drift from
+  // what someone actually sees when they follow the link.
+  {
+    file: 'og-image.png',
+    scheme: 'light',
+    mode: 'flow',
+    a: 'agreement-v1.docx',
+    b: 'agreement-v2.docx',
+    width: 1200,
+    height: 630,
+  },
 ];
 
 await mkdir(OUT, { recursive: true });
@@ -33,7 +45,7 @@ const cdp = await connect(chrome.wsUrl);
 
 for (const shot of SHOTS) {
   const page = await openPage(cdp, null);
-  await page.setViewport(1440, 900);
+  await page.setViewport(shot.width || 1440, shot.height || 900);
   await page.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-color-scheme', value: shot.scheme }],
   });

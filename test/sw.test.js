@@ -71,12 +71,14 @@ test('the service worker and the manifest agree with index.html', async () => {
   assert.ok(manifest.scope.startsWith('./'), 'scope must be relative');
   assert.ok(!/(src|href)="\//.test(html), 'index.html must not use absolute paths');
 
-  // Nothing may be *loaded* from another origin. A link the user can click
-  // (the footer's link to the source) is fine — it navigates, it does not
-  // fetch, and it only goes anywhere if the user asks it to.
+  // Nothing may be *loaded* from another origin. Three things that look like
+  // external URLs are not loads and are fine: a link the user can click (the
+  // footer's link to the source), the canonical link, and the discovery
+  // metadata in <meta> tags — search engines read those from the markup, and
+  // the page itself never requests any of them.
   const loaded = [
     ...(html.match(/\bsrc="https?:\/\/[^"]+"/g) || []),
-    ...(html.match(/<link\b[^>]*href="https?:\/\/[^"]+"/g) || []),
+    ...(html.match(/<link\b(?![^>]*\brel="canonical")[^>]*href="https?:\/\/[^"]+"/g) || []),
   ];
   assert.deepEqual(loaded, [], 'index.html must not load resources from another origin');
 });
