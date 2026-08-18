@@ -37,8 +37,9 @@ node scripts/smoke.mjs test/browser/*.mjs    # end-to-end, headless Chrome
 ./start.sh                                   # run it locally
 ```
 
-Both suites must pass. The browser suite fails on any console error, which is
-deliberate.
+Both suites must pass, and you have to run them yourself: there is no CI, and
+GitHub Pages publishes the branch as it is, so an untested push is live within
+a minute. The browser suite fails on any console error, which is deliberate.
 
 ## Where things live
 

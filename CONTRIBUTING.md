@@ -121,15 +121,25 @@ error messages actually help. Run it before a release.
 2. Work through `test/MANUAL.md`.
 3. Bump `CACHE_VERSION` in `sw.js` if any precached file changed — otherwise
    installed copies keep serving the old version.
-4. Push to `main`; the workflow tests and publishes.
+4. Push to `main`. GitHub Pages serves the branch directly, so whatever you
+   push is live within a minute — there is no pipeline to catch a mistake after
+   the fact, which is why steps 1 to 3 come first.
 
 ## Deploying
 
-Pushing to `main` runs both suites and publishes the repository to GitHub Pages
-exactly as it is — there is nothing to build. Every path is relative, so it
-works from a project subpath as readily as from a domain root. Any static host
-works the same way: copy the folder. The only requirement is HTTPS (or
-localhost), which the service worker needs.
+There is nothing to build and nothing to deploy: GitHub Pages is set to serve
+the `main` branch from the repository root, and the repository *is* the site.
+Every path is relative, so it works from a project subpath as readily as from a
+domain root. Any static host works the same way — copy the folder. The only
+requirement is HTTPS (or localhost), which the service worker needs.
+
+`.nojekyll` disables the Jekyll pass GitHub would otherwise run over a branch
+deploy; without it, any file or directory whose name begins with an underscore
+would silently not be published.
+
+There is deliberately no CI. Running the two suites before you push is the whole
+of the process, and `test/MANUAL.md` covers what a machine should not be trusted
+to judge.
 
 ### Publishing it somewhere else
 
